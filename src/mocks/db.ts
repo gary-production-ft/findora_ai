@@ -441,14 +441,166 @@ const INITIAL_MATCHES: DemoMatchRecord[] = [
   },
 ];
 
+export interface DemoClaimTimelineEvent {
+  id: string;
+  status:
+    | 'submitted'
+    | 'checking'
+    | 'under_review'
+    | 'approved'
+    | 'rejected'
+    | 'handover_scheduled'
+    | 'verifying'
+    | 'completed'
+    | 'cancelled'
+    | 'expired'
+    | 'disputed';
+  note: string;
+  actorRole: 'student' | 'moderator' | 'system';
+  timestamp: string;
+}
+
+export interface DemoClaimRecord {
+  claimId: string;
+  matchId: string;
+  claimantId: string;
+  holderId: string;
+  itemTitle: string;
+  itemReferenceCode: string;
+  campusName: string;
+  buildingName: string;
+  status: DemoClaimTimelineEvent['status'];
+  handoverId?: string;
+  decisionReason?: string;
+  evidenceUrls: string[];
+  timeline: DemoClaimTimelineEvent[];
+  createdAt: string;
+  updatedAt: string;
+  isDemo: boolean;
+}
+
+export interface DemoHandoverRecord {
+  handoverId: string;
+  claimId: string;
+  claimantId: string;
+  holderId: string;
+  itemTitle: string;
+  referenceCode: string;
+  campusName: string;
+  buildingName: string;
+  status: 'awaiting_qr_scan' | 'awaiting_otp' | 'completed' | 'expired' | 'locked';
+  qrToken: string;
+  qrExpiresAt: string;
+  qrUsed: boolean;
+  otpCode: string;
+  otpIssued: boolean;
+  otpExpiresAt?: string;
+  resendAvailableAt?: string;
+  attemptsRemaining: number;
+  maxAttempts: number;
+  verificationMethod?: 'qr_and_otp' | 'manual_token_and_otp';
+  completedAt?: string;
+  isDemo: boolean;
+}
+
+export interface DemoRecoveryRecord {
+  recoveryId: string;
+  claimId: string;
+  handoverId: string;
+  userId: string;
+  itemTitle: string;
+  referenceCode: string;
+  campusName: string;
+  buildingName: string;
+  completedAt: string;
+  verificationMethod: 'qr_and_otp' | 'manual_token_and_otp';
+  isDemo: boolean;
+}
+
 export interface DemoDbState {
   users: DemoUserRecord[];
   items: DemoItemRecord[];
   uploads: Map<string, DemoUploadRecord>;
   aiJobs: Map<string, DemoAiJobRecord>;
   matches: DemoMatchRecord[];
+  claims: DemoClaimRecord[];
+  handovers: Map<string, DemoHandoverRecord>;
+  recoveries: DemoRecoveryRecord[];
   currentUserId: string | null;
   usedIdempotencyKeys: Set<string>;
+}
+
+const INITIAL_CLAIMS: DemoClaimRecord[] = [
+  {
+    claimId: 'claim-401',
+    matchId: 'match-301',
+    claimantId: 'usr-student-1',
+    holderId: 'usr-student-2',
+    itemTitle: 'Noise-Cancelling Headphones (Charcoal Case)',
+    itemReferenceCode: 'FND-F-201',
+    campusName: 'Central Library Complex',
+    buildingName: 'Main Knowledge Library',
+    status: 'handover_scheduled',
+    handoverId: 'hnd-501',
+    evidenceUrls: [],
+    timeline: [
+      {
+        id: 'evt-1',
+        status: 'submitted',
+        note: 'Claim submitted with ownership proof answers.',
+        actorRole: 'student',
+        timestamp: '2026-12-22T11:00:00.000Z',
+      },
+      {
+        id: 'evt-2',
+        status: 'checking',
+        note: 'Automated consistency & duplicate-claim check passed.',
+        actorRole: 'system',
+        timestamp: '2026-12-22T11:01:00.000Z',
+      },
+      {
+        id: 'evt-3',
+        status: 'approved',
+        note: 'Ownership proof matched private verification note.',
+        actorRole: 'moderator',
+        timestamp: '2026-12-22T11:15:00.000Z',
+      },
+      {
+        id: 'evt-4',
+        status: 'handover_scheduled',
+        note: 'Handover desk session hnd-501 ready for QR + OTP verification.',
+        actorRole: 'system',
+        timestamp: '2026-12-22T11:16:00.000Z',
+      },
+    ],
+    createdAt: '2026-12-22T11:00:00.000Z',
+    updatedAt: '2026-12-22T11:16:00.000Z',
+    isDemo: true,
+  },
+];
+
+function createInitialHandovers(): Map<string, DemoHandoverRecord> {
+  const map = new Map<string, DemoHandoverRecord>();
+  map.set('hnd-501', {
+    handoverId: 'hnd-501',
+    claimId: 'claim-401',
+    claimantId: 'usr-student-1',
+    holderId: 'usr-student-2',
+    itemTitle: 'Noise-Cancelling Headphones (Charcoal Case)',
+    referenceCode: 'FND-F-201',
+    campusName: 'Central Library Complex',
+    buildingName: 'Main Knowledge Library',
+    status: 'awaiting_qr_scan',
+    qrToken: 'FND-QR-501-SIG9A2',
+    qrExpiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+    qrUsed: false,
+    otpCode: '482913',
+    otpIssued: false,
+    attemptsRemaining: 3,
+    maxAttempts: 3,
+    isDemo: true,
+  });
+  return map;
 }
 
 function createInitialState(): DemoDbState {
@@ -462,6 +614,13 @@ function createInitialState(): DemoDbState {
       signals: { ...m.signals },
       signalExplanations: m.signalExplanations.map((e) => ({ ...e })),
     })),
+    claims: INITIAL_CLAIMS.map((c) => ({
+      ...c,
+      evidenceUrls: [...c.evidenceUrls],
+      timeline: c.timeline.map((e) => ({ ...e })),
+    })),
+    handovers: createInitialHandovers(),
+    recoveries: [],
     currentUserId: null,
     usedIdempotencyKeys: new Set<string>(),
   };
@@ -476,6 +635,9 @@ export function resetDemoDb(): void {
   demoDb.uploads = fresh.uploads;
   demoDb.aiJobs = fresh.aiJobs;
   demoDb.matches = fresh.matches;
+  demoDb.claims = fresh.claims;
+  demoDb.handovers = fresh.handovers;
+  demoDb.recoveries = fresh.recoveries;
   demoDb.currentUserId = fresh.currentUserId;
   demoDb.usedIdempotencyKeys = fresh.usedIdempotencyKeys;
 }

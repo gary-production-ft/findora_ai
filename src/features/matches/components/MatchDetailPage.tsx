@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -13,16 +14,16 @@ import {
   CardTitle,
 } from '@/components/ui';
 import { DataStateBoundary } from '@/components/feedback';
-import { useToast } from '@/app/providers/toast-context';
+import { ClaimSubmissionDialog } from '@/features/claims';
 import { fetchMatchById } from '../api/matches-api';
 
 export function MatchDetailPage() {
   const { t, i18n } = useTranslation();
   const { matchId = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { notify } = useToast();
-
-  const claimIntent = searchParams.get('claim') === '1';
+  const [claimDialogOpen, setClaimDialogOpen] = React.useState(
+    () => searchParams.get('claim') === '1',
+  );
 
   const matchQuery = useQuery({
     queryKey: ['matches', 'detail', matchId],
@@ -77,12 +78,7 @@ export function MatchDetailPage() {
 
                 <Button
                   onClick={() => {
-                    setSearchParams({ claim: '1' });
-                    notify({
-                      title: t('matches.claimScheduledNoticeTitle'),
-                      description: t('matches.claimScheduledNoticeBody'),
-                      variant: 'info',
-                    });
+                    setClaimDialogOpen(true);
                   }}
                 >
                   {t('matches.submitClaim')}
@@ -90,14 +86,18 @@ export function MatchDetailPage() {
               </CardHeader>
             </Card>
 
-            {claimIntent ? (
-              <div
-                role="status"
-                className="rounded-[14px] border border-primary/40 bg-primary/10 px-4 py-3 text-sm text-text-primary"
-              >
-                {t('matches.claimScheduledNoticeBody')}
-              </div>
-            ) : null}
+            <ClaimSubmissionDialog
+              open={claimDialogOpen}
+              onOpenChange={(open) => {
+                setClaimDialogOpen(open);
+                if (!open && searchParams.has('claim')) {
+                  setSearchParams({}, { replace: true });
+                }
+              }}
+              matchId={match.matchId}
+              itemTitle={match.foundItem.title}
+              questions={match.ownershipQuestions}
+            />
 
             {/* Side-by-side comparison */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

@@ -45,6 +45,11 @@ export const MatchExplanationSignalSchema = z.object({
   summary: z.string(),
 });
 
+export const MatchOwnershipQuestionSchema = z.object({
+  id: z.string(),
+  prompt: z.string(),
+});
+
 export const MatchDetailResponseSchema = z.object({
   match: z.object({
     matchId: z.string(),
@@ -55,6 +60,7 @@ export const MatchDetailResponseSchema = z.object({
     foundItem: PublicItemSchema,
     signals: MatchSignalsSchema,
     signalExplanations: z.array(MatchExplanationSignalSchema),
+    ownershipQuestions: z.array(MatchOwnershipQuestionSchema).default([]),
     isDemo: z.boolean(),
   }),
 });

@@ -42,6 +42,15 @@ const MatchDetailPage = React.lazy(() =>
 const SmartSearchPage = React.lazy(() =>
   import('@/features/search').then((m) => ({ default: m.SmartSearchPage })),
 );
+const ClaimsListPage = React.lazy(() =>
+  import('@/features/claims').then((m) => ({ default: m.ClaimsListPage })),
+);
+const RecoveryHistoryPage = React.lazy(() =>
+  import('@/features/claims').then((m) => ({ default: m.RecoveryHistoryPage })),
+);
+const HandoverPage = React.lazy(() =>
+  import('@/features/handover').then((m) => ({ default: m.HandoverPage })),
+);
 
 const DevComponentsPage = import.meta.env.DEV
   ? React.lazy(() =>
@@ -112,9 +121,10 @@ const routes = [
       { path: 'search', element: withSuspense(<SmartSearchPage />) },
       { path: 'matches', element: withSuspense(<MatchesListPage />) },
       { path: 'matches/:matchId', element: withSuspense(<MatchDetailPage />) },
-      { path: 'claims', element: <Phase2Placeholder labelKey="shell.myClaims" /> },
+      { path: 'claims', element: withSuspense(<ClaimsListPage />) },
+      { path: 'handover/:handoverId', element: withSuspense(<HandoverPage />) },
       { path: 'notifications', element: <Phase2Placeholder labelKey="shell.notifications" /> },
-      { path: 'recovery-history', element: <Phase2Placeholder labelKey="shell.recoveryHistory" /> },
+      { path: 'recovery-history', element: withSuspense(<RecoveryHistoryPage />) },
       { path: 'assistant', element: <Phase2Placeholder labelKey="shell.aiAssistant" /> },
       { path: 'settings', element: <Phase2Placeholder labelKey="shell.settings" /> },
     ],

@@ -145,6 +145,17 @@ export const matchesHandlers = [
         foundItem: toPublicItem(foundItem),
         signals: match.signals,
         signalExplanations: match.signalExplanations,
+        ownershipQuestions: [
+          {
+            id: 'q-distinct-mark',
+            prompt:
+              'Describe a private mark, accessory, or item inside the case not visible in photos.',
+          },
+          {
+            id: 'q-last-seen',
+            prompt: 'Which exact seat, desk, or session were you at when you last had it?',
+          },
+        ],
         isDemo: match.isDemo,
       },
     });

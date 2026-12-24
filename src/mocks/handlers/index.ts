@@ -1,5 +1,7 @@
 import { authHandlers } from '@/mocks/handlers/auth';
+import { claimsHandlers } from '@/mocks/handlers/claims';
 import { dashboardHandlers } from '@/mocks/handlers/dashboard';
+import { handoverHandlers } from '@/mocks/handlers/handover';
 import { itemsHandlers } from '@/mocks/handlers/items';
 import { matchesHandlers } from '@/mocks/handlers/matches';
 import { publicHandlers } from '@/mocks/handlers/public';
@@ -16,4 +18,6 @@ export const handlers = [
   ...itemsHandlers,
   ...matchesHandlers,
   ...searchHandlers,
+  ...claimsHandlers,
+  ...handoverHandlers,
 ];

@@ -79,3 +79,22 @@ Switching to a real backend requires only setting:
   - Natural-language and structured search over public-safe campus items. Supports `AbortSignal` request cancellation.
 - **`GET /api/search/suggestions`** (`?q=`)
   - Returns `{ suggestions: string[] }` for debounced search autocomplete.
+
+### 6. Claims & Secure Handover (Phase 2 · Milestone 3)
+
+- **Server-owned Claim State Machine:**
+  - States: `submitted`, `checking`, `under_review`, `approved`, `rejected`, `handover_scheduled`, `verifying`, `completed`, `cancelled`, `expired`, `disputed`.
+  - All transitions are validated and executed exclusively on the server.
+- **`GET /api/matches/:matchId`** (extension) — Includes `ownershipQuestions: { id, prompt }[]` for claim verification (never leaks the found item's `privateDetail`).
+- **`GET /api/claims`** — Returns authenticated student's claims with status, timeline events, and `handoverId?`.
+- **`POST /api/claims`** — Submits a claim (`Idempotency-Key` supported): `{ matchId, answers: { questionId, answer }[], evidenceUrls: string[] }`.
+- **`POST /api/claims/:claimId/cancel`** — Requests cancellation of an active claim when permitted by the server state machine.
+- **`GET /api/handovers/:handoverId`** — Returns role-scoped handover state:
+  - `viewerRole: 'claimant' | 'holder' | 'admin'`
+  - `status: 'awaiting_qr_scan' | 'awaiting_otp' | 'completed' | 'expired' | 'locked'`
+  - Claimant receives signed, single-use, expiring `qrToken` + `qrExpiresAt`, and once scanned, `otpCodeForClaimant` + `otpExpiresAt` + `resendAvailableAt`.
+  - Holder/Admin receives `attemptsRemaining`, `maxAttempts`, and verification prompts without seeing the claimant's OTP until the claimant shares it verbally.
+- **`POST /api/handovers/:handoverId/scan-qr`** — Verifies signed single-use QR payload (`{ qrToken }`, from camera scan or manual fallback), transitions handover to `awaiting_otp` and claim to `verifying`, and issues server OTP to the claimant.
+- **`POST /api/handovers/:handoverId/verify-otp`** — Verifies holder-entered OTP (`{ otp }`), enforces attempt limits, transitions claim to `completed`, and appends a confirmed record to `/api/recovery-history`.
+- **`POST /api/handovers/:handoverId/resend-otp`** — Re-issues OTP after server-enforced cooldown.
+- **`GET /api/recovery-history`** — Returns only server-confirmed completed recoveries (`status === 'completed'`).
